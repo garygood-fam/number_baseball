@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO & Social Meta Tags -->
+    <meta name="description" content="GaryFam Stadium - 재미있는 숫자 야구 게임을 즐겨보세요!">
+    <meta property="og:title" content="숫자 야구 게임 (Stadium Edition)">
+    <meta property="og:description" content="GaryFam Stadium에서 펼쳐지는 두뇌 싸움! 당신의 추리력은 몇 점인가요?">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://garyfam.com">
+
+    <!-- Favicon (Baseball Emoji) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚾</text></svg>">
+
+    <title>숫자 야구 게임 | GaryFam Stadium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Orbit&display=swap');
+        
+        body {
+            font-family: 'Orbit', sans-serif;
+            background-color: #2c3e50;
+            background-image: radial-gradient(#34495e 15%, transparent 16%),
+            radial-gradient(#34495e 15%, transparent 16%);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+        }
+
+        .scoreboard-font {
+            font-family: 'Black Han Sans', sans-serif;
+            letter-spacing: 2px;
+        }
+
+        .led-text {
+            color: #ff0000;
+            text-shadow: 0 0 5px #ff0000, 0 0 10px #ff0000;
+        }
+        
+        .led-green {
+            color: #00ff00;
+            text-shadow: 0 0 5px #00ff00, 0 0 10px #00ff00;
+        }
+
+        .stadium-border {
+            border: 4px solid #f1c40f;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* 사이즈 조절: 20px -> 16px */
+        .ball-strike-indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #333;
+            border: 2px solid #555;
+            display: inline-block;
+            margin: 0 2px;
+        }
+        
+        .indicator-s.active { background-color: #f1c40f; box-shadow: 0 0 8px #f1c40f; border-color: #f1c40f; }
+        .indicator-b.active { background-color: #2ecc71; box-shadow: 0 0 8px #2ecc71; border-color: #2ecc71; }
+        .indicator-o.active { background-color: #e74c3c; box-shadow: 0 0 8px #e74c3c; border-color: #e74c3c; }
+
+        /* Shake animation for error */
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2">
+
+    <!-- 사이즈 조절: max-w-md -> max-w-sm -->
+    <div class="w-full max-w-sm bg-gray-900 rounded-3xl overflow-hidden shadow-2xl stadium-border relative">
+        <!-- Stadium Header -->
+        <div class="bg-green-800 p-3 text-center border-b-4 border-yellow-500 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-full opacity-10" style="background-image: repeating-linear-gradient(45deg, #000 0, #000 10px, transparent 10px, transparent 20px);"></div>
+            <h1 class="text-2xl text-white scoreboard-font relative z-10 drop-shadow-md">
+                <i class="fas fa-baseball-ball text-yellow-400 mr-2"></i>STADIUM
+            </h1>
+            <p class="text-yellow-400 text-xs mt-1 opacity-80 font-mono">NUMBER BASEBALL LEAGUE</p>
+        </div>
+
+        <!-- Main Scoreboard Display -->
+        <div class="bg-black p-4 text-center border-b border-gray-700">
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <div class="bg-gray-800 p-2 rounded border border-gray-600">
+                    <div class="text-gray-400 text-xs mb-1">INNING (시도)</div>
+                    <div id="attempt-display" class="text-2xl led-text font-mono">01</div>
+                </div>
+                <div class="bg-gray-800 p-2 rounded border border-gray-600">
+                    <div class="text-gray-400 text-xs mb-1">LAST RESULT</div>
+                    <div id="last-result" class="text-base text-yellow-400 font-mono pt-1">- - -</div>
+                </div>
+            </div>
+
+            <!-- Current Count Display -->
+            <div class="flex justify-center items-center space-x-4 bg-gray-800 rounded-xl p-2 border border-gray-700">
+                <div class="text-center">
+                    <div class="text-yellow-500 font-bold text-xs mb-1">S</div>
+                    <div class="flex">
+                        <div id="s-1" class="ball-strike-indicator indicator-s"></div>
+                        <div id="s-2" class="ball-strike-indicator indicator-s"></div>
+                        <div id="s-3" class="ball-strike-indicator indicator-s"></div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div class="text-green-500 font-bold text-xs mb-1">B</div>
+                    <div class="flex">
+                        <div id="b-1" class="ball-strike-indicator indicator-b"></div>
+                        <div id="b-2" class="ball-strike-indicator indicator-b"></div>
+                        <div id="b-3" class="ball-strike-indicator indicator-b"></div>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div class="text-red-500 font-bold text-xs mb-1">O</div>
+                    <div class="flex">
+                        <div id="o-1" class="ball-strike-indicator indicator-o"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Control Area -->
+        <div class="p-4 bg-gray-800">
+            <div class="mb-2 text-center text-gray-400 text-xs" id="game-message">숫자 3개를 입력하세요 (중복 불가)</div>
+            
+            <div class="flex gap-2 mb-2">
+                <input type="number" id="guess-input" 
+                    class="flex-1 bg-gray-900 text-white text-center text-xl p-2 rounded-lg border-2 border-gray-600 focus:border-yellow-500 focus:outline-none tracking-widest font-mono placeholder-gray-700" 
+                    placeholder="123" maxlength="3" oninput="if(this.value.length > 3) this.value = this.value.slice(0, 3);">
+                <button onclick="makeGuess()" id="pitch-btn"
+                    class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-2 px-4 rounded-lg shadow-lg transform active:scale-95 transition-all border-b-4 border-yellow-700 flex flex-col items-center justify-center leading-tight">
+                    <span class="text-[10px] block">THROW</span>
+                    <span class="text-base">PITCH</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- History Log (Ticket Style) -->
+        <div class="bg-white max-h-40 overflow-y-auto custom-scrollbar">
+            <div class="sticky top-0 bg-gray-200 text-gray-600 text-xs font-bold px-4 py-2 flex justify-between border-b border-gray-300 shadow-sm z-10">
+                <span>INNING</span>
+                <span>PITCH</span>
+                <span>RESULT</span>
+            </div>
+            <ul id="history-list" class="divide-y divide-gray-100">
+                <!-- History Items will go here -->
+                <li class="px-4 py-8 text-center text-gray-400 text-sm italic empty-msg">
+                    아직 투구 기록이 없습니다.
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-900 border-4 border-yellow-500 rounded-2xl p-6 max-w-xs w-full text-center shadow-2xl relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-yellow-500"></div>
+            <div id="modal-icon" class="text-5xl mb-3 text-yellow-400 animate-bounce">🏆</div>
+            <h2 id="modal-title" class="text-2xl text-white scoreboard-font mb-2">HOME RUN!</h2>
+            <p id="modal-message" class="text-gray-300 mb-6 text-sm">정답을 맞췄습니다!</p>
+            <button onclick="resetGame()" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-lg shadow-lg transition-colors text-base">
+                PLAY AGAIN
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let secretNumbers = [];
+        let attempts = 0;
+        let isGameOver = false;
+
+        // Sound Effects (Visual representation in logic)
+        
+        // Initialize Game
+        function initGame() {
+            secretNumbers = generateSecretNumber();
+            attempts = 0;
+            isGameOver = false;
+            
+            // Reset UI
+            document.getElementById('attempt-display').textContent = "01";
+            document.getElementById('guess-input').value = "";
+            document.getElementById('guess-input').disabled = false;
+            document.getElementById('pitch-btn').disabled = false;
+            document.getElementById('history-list').innerHTML = '<li class="px-4 py-8 text-center text-gray-400 text-sm italic empty-msg">아직 투구 기록이 없습니다.</li>';
+            document.getElementById('last-result').textContent = "- - -";
+            document.getElementById('last-result').className = "text-base text-yellow-400 font-mono pt-1";
+            document.getElementById('modal').classList.add('hidden');
+            setMessage("시합 개시! 0~9 서로 다른 숫자 3개를 입력하세요.");
+            resetIndicators();
+            
+            console.log("Secret (Debug):", secretNumbers);
+        }
+
+        function generateSecretNumber() {
+            let numbers;
+            while (true) {
+                // 0~9 섞기
+                const pool = Array.from({length: 10}, (_, i) => i);
+                // Shuffle
+                for (let i = pool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pool[i], pool[j]] = [pool[j], pool[i]];
+                }
+                numbers = pool.slice(0, 3);
+                
+                // 첫 자리가 0이 아니면 성공
+                if (numbers[0] !== 0) return numbers;
+            }
+        }
+
+        function setMessage(msg, isError = false) {
+            const el = document.getElementById('game-message');
+            el.textContent = msg;
+            el.className = isError ? "mb-2 text-center text-red-400 text-xs font-bold shake" : "mb-2 text-center text-gray-400 text-xs";
+            
+            // Remove shake class after animation
+            if (isError) {
+                setTimeout(() => el.classList.remove('shake'), 500);
+            }
+        }
+
+        function resetIndicators() {
+            document.querySelectorAll('.ball-strike-indicator').forEach(el => el.classList.remove('active'));
+        }
+
+        function updateIndicators(strikes, balls, isOut) {
+            resetIndicators();
+            
+            // Out
+            if (isOut) {
+                document.getElementById('o-1').classList.add('active');
+                return;
+            }
+
+            // Strikes
+            for(let i=1; i<=strikes; i++) {
+                if(i<=3) document.getElementById(`s-${i}`).classList.add('active');
+            }
+            // Balls
+            for(let i=1; i<=balls; i++) {
+                if(i<=3) document.getElementById(`b-${i}`).classList.add('active');
+            }
+        }
+
+        function makeGuess() {
+            if (isGameOver) return;
+
+            const inputEl = document.getElementById('guess-input');
+            const inputVal = inputEl.value;
+
+            // Validation
+            if (inputVal.length !== 3 || isNaN(inputVal)) {
+                setMessage("경고: 3자리의 숫자를 입력해주세요!", true);
+                inputEl.focus();
+                return;
+            }
+
+            // Check duplicates
+            const uniqueSet = new Set(inputVal);
+            if (uniqueSet.size !== 3) {
+                setMessage("경고: 중복된 숫자가 있습니다!", true);
+                inputEl.focus();
+                return;
+            }
+
+            attempts++;
+            document.getElementById('attempt-display').textContent = attempts.toString().padStart(2, '0');
+
+            const userNumbers = inputVal.split('').map(Number);
+            let strikes = 0;
+            let balls = 0;
+
+            for (let i = 0; i < 3; i++) {
+                if (userNumbers[i] === secretNumbers[i]) {
+                    strikes++;
+                } else if (secretNumbers.includes(userNumbers[i])) {
+                    balls++;
+                }
+            }
+
+            // Logic for "OUT" (0 Strike 0 Ball)
+            const isOut = (strikes === 0 && balls === 0);
+
+            // Update UI Indicators
+            updateIndicators(strikes, balls, isOut);
+
+            // Format result text
+            let resultText = "";
+            let resultClass = "font-bold font-mono text-sm ";
+            
+            if (strikes === 3) {
+                resultText = "HOME RUN!";
+                resultClass += "text-yellow-600";
+            } else if (isOut) {
+                resultText = "OUT";
+                resultClass += "text-red-500";
+            } else {
+                resultText = `${strikes}S ${balls}B`;
+                resultClass += "text-blue-600";
+            }
+
+            document.getElementById('last-result').textContent = resultText;
+            document.getElementById('last-result').className = strikes === 3 ? "text-base text-yellow-400 font-mono pt-1 led-text" : "text-base text-yellow-400 font-mono pt-1";
+
+            // Add to history
+            addToHistory(attempts, inputVal, resultText, resultClass);
+
+            // Check Win
+            if (strikes === 3) {
+                endGame(true);
+            } else {
+                setMessage("다음 투구를 준비하세요.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        function addToHistory(round, guess, result, cssClass) {
+            const list = document.getElementById('history-list');
+            const emptyMsg = list.querySelector('.empty-msg');
+            if (emptyMsg) emptyMsg.remove();
+
+            const li = document.createElement('li');
+            li.className = "px-4 py-2 flex justify-between items-center hover:bg-gray-50 transition-colors";
+            li.innerHTML = `
+                <span class="text-gray-500 font-mono text-xs bg-gray-200 px-2 py-1 rounded">INNING ${round}</span>
+                <span class="font-bold text-gray-800 text-base tracking-widest font-mono">${guess}</span>
+                <span class="${cssClass}">${result}</span>
+            `;
+            list.prepend(li);
+        }
+
+        function endGame(isWin) {
+            isGameOver = true;
+            document.getElementById('guess-input').disabled = true;
+            document.getElementById('pitch-btn').disabled = true;
+            
+            setTimeout(() => {
+                const modal = document.getElementById('modal');
+                const title = document.getElementById('modal-title');
+                const msg = document.getElementById('modal-message');
+                const icon = document.getElementById('modal-icon');
+
+                modal.classList.remove('hidden');
+                
+                if (isWin) {
+                    title.textContent = "GAME SET!";
+                    title.className = "text-2xl text-yellow-400 scoreboard-font mb-2";
+                    msg.innerHTML = `축하합니다!<br>총 <span class="text-yellow-400 font-bold">${attempts}</span> 이닝 만에 승리했습니다.`;
+                    icon.textContent = "🏆";
+                }
+            }, 500);
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        // Event Listeners
+        document.getElementById('guess-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                makeGuess();
+            }
+        });
+
+        // Start Logic
+        initGame();
+
+    </script>
+</body>
+</html>
